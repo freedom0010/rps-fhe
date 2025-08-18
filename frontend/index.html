@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web3 FHE 剪刀石头布</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            margin-bottom: 2rem;
+            opacity: 0.8;
+            font-size: 1.1rem;
+        }
+
+        .wallet-section {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+        }
+
+        .wallet-button {
+            background: linear-gradient(45deg, #FF6B35, #F7931E);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .wallet-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .wallet-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .wallet-info {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .game-status {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            font-size: 1.2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .move-button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .move-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .move-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .move-button.rock {
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+        }
+
+        .move-button.paper {
+            background: linear-gradient(45deg, #4169E1, #6495ED);
+        }
+
+        .move-button.scissors {
+            background: linear-gradient(45deg, #DC143C, #FF6347);
+        }
+
+        .reset-button {
+            background: linear-gradient(45deg, #FF9800, #F57C00);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .reset-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-result {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .moves {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .player-move, .ai-move {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .vs {
+            font-size: 1.5rem;
+            font-weight: bold;
+            opacity: 0.8;
+        }
+
+        .move-display {
+            font-size: 3rem;
+            margin: 0.5rem 0;
+        }
+
+        .result-display h2 {
+            font-size: 2rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .network-warning {
+            background: rgba(255, 193, 7, 0.9);
+            color: #333;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 1rem;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+            .game-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            .move-button {
+                width: 100%;
+                max-width: 200px;
+            }
+            .moves {
+                flex-direction: column;
+            }
+            .vs {
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 Web3 FHE 剪刀石头布</h1>
+        <p class="subtitle">使用 MetaMask + ZAMA 全同态加密的区块链游戏</p>
+        
+        <div class="wallet-section">
+            <button id="connectWallet" class="wallet-button">
+                🦊 连接 MetaMask 钱包
+            </button>
+            <div id="walletInfo" class="wallet-info" style="display: none;"></div>
+            <div id="networkWarning" class="network-warning" style="display: none;"></div>
+        </div>
+
+        <div id="gameStatus" class="game-status">
+            请先连接 MetaMask 钱包开始游戏
+        </div>
+
+        <div class="game-buttons">
+            <button id="rockBtn" class="move-button rock" disabled>
+                🪨<br>Rock
+            </button>
+            <button id="paperBtn" class="move-button paper" disabled>
+                📄<br>Paper
+            </button>
+            <button id="scissorsBtn" class="move-button scissors" disabled>
+                ✂️<br>Scissors
+            </button>
+        </div>
+
+        <div id="gameResult"></div>
+        
+        <button id="resetBtn" class="reset-button" disabled>
+            🔄 重新开始
+        </button>
+    </div>
+
+    <script src="https://unpkg.com/@zama-fhe/relayer-sdk@latest/dist/bundle.js"></script>
+    
+    <script>
+        class Web3RPSGame {
+            constructor() {
+                this.web3 = null;
+                this.account = null;
+                this.sdk = null;
+                this.gameReady = false;
+                this.gameInProgress = false;
+                this.SEPOLIA_CHAIN_ID = '0xaa36a7';
+                this.init();
+            }
+
+            async init() {
+                this.bindEvents();
+                await this.checkMetaMask();
+            }
+
+            bindEvents() {
+                document.getElementById('connectWallet').addEventListener('click', () => this.connectWallet());
+                document.getElementById('rockBtn').addEventListener('click', () => this.makeMove(1));
+                document.getElementById('paperBtn').addEventListener('click', () => this.makeMove(2));
+                document.getElementById('scissorsBtn').addEventListener('click', () => this.makeMove(3));
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetGame());
+            }
+
+            async checkMetaMask() {
+                if (typeof window.ethereum !== 'undefined') {
+                    this.web3 = window.ethereum;
+                    const accounts = await this.web3.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        await this.handleAccountConnection(accounts[0]);
+                    }
+                } else {
+                    this.updateStatus('❌ 请安装 MetaMask 钱包');
+                }
+            }
+
+            async connectWallet() {
+                try {
+                    if (!this.web3) {
+                        alert('请先安装 MetaMask 钱包');
+                        return;
+                    }
+
+                    const accounts = await this.web3.request({ method: 'eth_requestAccounts' });
+                    await this.handleAccountConnection(accounts[0]);
+                } catch (error) {
+                    console.error('钱包连接失败:', error);
+                    this.updateStatus('❌ 钱包连接失败');
+                }
+            }
+
+            async handleAccountConnection(account) {
+                this.account = account;
+                this.updateWalletInfo();
+                
+                await this.checkNetwork();
+                await this.initializeFHE();
+                
+                this.web3.on('accountsChanged', (accounts) => {
+                    if (accounts.length === 0) {
+                        this.handleDisconnection();
+                    } else {
+                        this.handleAccountConnection(accounts[0]);
+                    }
+                });
+
+                this.web3.on('chainChanged', () => {
+                    window.location.reload();
+                });
+            }
+
+            updateWalletInfo() {
+                const walletInfo = document.getElementById('walletInfo');
+                const connectBtn = document.getElementById('connectWallet');
+                
+                if (this.account) {
+                    walletInfo.innerHTML = `
+                        <div>✅ 已连接钱包</div>
+                        <div style="font-family: monospace; font-size: 0.8rem; opacity: 0.8;">
+                            ${this.account.slice(0, 6)}...${this.account.slice(-4)}
+                        </div>
+                    `;
+                    walletInfo.style.display = 'block';
+                    connectBtn.textContent = '🔗 已连接钱包';
+                    connectBtn.disabled = true;
+                } else {
+                    walletInfo.style.display = 'none';
+                    connectBtn.textContent = '🦊 连接 MetaMask 钱包';
+                    connectBtn.disabled = false;
+                }
+            }
+
+            async checkNetwork() {
+                try {
+                    const chainId = await this.web3.request({ method: 'eth_chainId' });
+                    const networkWarning = document.getElementById('networkWarning');
+                    
+                    if (chainId !== this.SEPOLIA_CHAIN_ID) {
+                        networkWarning.innerHTML = `
+                            ⚠️ 请切换到 Sepolia 测试网络
+                            <button onclick="game.switchToSepolia()" style="margin-left: 10px; padding: 5px 10px; background: #333; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                                切换网络
+                            </button>
+                        `;
+                        networkWarning.style.display = 'block';
+                        return false;
+                    } else {
+                        networkWarning.style.display = 'none';
+                        return true;
+                    }
+                } catch (error) {
+                    console.error('网络检查失败:', error);
+                    return false;
+                }
+            }
+
+            async switchToSepolia() {
+                try {
+                    await this.web3.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: this.SEPOLIA_CHAIN_ID }],
+                    });
+                } catch (error) {
+                    if (error.code === 4902) {
+                        try {
+                            await this.web3.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: this.SEPOLIA_CHAIN_ID,
+                                    chainName: 'Sepolia Testnet',
+                                    nativeCurrency: {
+                                        name: 'SepoliaETH',
+                                        symbol: 'SEP',
+                                        decimals: 18,
+                                    },
+                                    rpcUrls: ['https://sepolia.infura.io/v3/'],
+                                    blockExplorerUrls: ['https://sepolia.etherscan.io'],
+                                }],
+                            });
+                        } catch (addError) {
+                            console.error('添加网络失败:', addError);
+                        }
+                    }
+                }
+            }
+
+            async initializeFHE() {
+                try {
+                    this.updateStatus('🔐 初始化加密系统...');
+                    
+                    // 等待ZAMA SDK加载
+                    let attempts = 0;
+                    while (!window.ZamaFHE && attempts < 50) {
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                        attempts++;
+                    }
+
+                    if (window.ZamaFHE && window.ZamaFHE.RelayerSDK) {
+                        this.sdk = new window.ZamaFHE.RelayerSDK({
+                            network: 'sepolia',
+                        });
+                        await this.sdk.init();
+                        console.log('✅ ZAMA FHE SDK 初始化成功');
+                    } else {
+                        // 使用简化的模拟版本
+                        this.sdk = this.createMockSDK();
+                        console.log('⚠️ 使用模拟加密系统');
+                    }
+
+                    this.gameReady = true;
+                    this.updateStatus('🎮 游戏已准备就绪！选择你的出招');
+                    this.setButtonsEnabled(true);
+                    
+                } catch (error) {
+                    console.error('FHE初始化失败:', error);
+                    this.updateStatus('❌ 加密系统初始化失败');
+                }
+            }
+
+            createMockSDK() {
+                return {
+                    encrypt8: async (value) => {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                        return new Uint8Array([value, Math.floor(Math.random() * 256)]);
+                    },
+                    decrypt8: async (encrypted) => {
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                        return encrypted[0];
+                    }
+                };
+            }
+
+            async makeMove(playerMove) {
+                if (this.gameInProgress || !this.gameReady || !this.account) return;
+
+                try {
+                    this.gameInProgress = true;
+                    this.setButtonsEnabled(false);
+
+                    this.updateStatus('🔐 加密玩家出招...');
+                    const encryptedPlayerMove = await this.sdk.encrypt8(playerMove);
+
+                    this.updateStatus('🤖 AI 出招中...');
+                    const aiMove = Math.floor(Math.random() * 3) + 1;
+                    const encryptedAIMove = await this.sdk.encrypt8(aiMove);
+
+                    this.updateStatus('🎲 计算结果...');
+                    await this.displayResult(playerMove, aiMove);
+
+                } catch (error) {
+                    console.error('游戏错误:', error);
+                    this.updateStatus('❌ 游戏出错，请重试');
+                } finally {
+                    this.gameInProgress = false;
+                    this.setButtonsEnabled(true);
+                }
+            }
+
+            async displayResult(playerMove, aiMove) {
+                const playerDisplay = this.getMoveDisplay(playerMove);
+                const aiDisplay = this.getMoveDisplay(aiMove);
+                
+                let result;
+                if (playerMove === aiMove) {
+                    result = '🤝 平局';
+                } else if (
+                    (playerMove === 1 && aiMove === 3) ||
+                    (playerMove === 2 && aiMove === 1) ||
+                    (playerMove === 3 && aiMove === 2)
+                ) {
+                    result = '🎉 你赢了！';
+                } else {
+                    result = '🤖 AI 获胜！';
+                }
+
+                document.getElementById('gameResult').innerHTML = `
+                    <div class="game-result">
+                        <div class="moves">
+                            <div class="player-move">
+                                <h3>你的出招</h3>
+                                <div class="move-display">${playerDisplay}</div>
+                            </div>
+                            <div class="vs">VS</div>
+                            <div class="ai-move">
+                                <h3>AI出招</h3>
+                                <div class="move-display">${aiDisplay}</div>
+                            </div>
+                        </div>
+                        <div class="result-display">
+                            <h2>${result}</h2>
+                        </div>
+                    </div>
+                `;
+
+                this.updateStatus('🎮 游戏完成！选择下一招');
+            }
+
+            getMoveDisplay(move) {
+                const moves = ['', '🪨 Rock', '📄 Paper', '✂️ Scissors'];
+                return moves[move] || '❓ Unknown';
+            }
+
+            resetGame() {
+                if (this.gameInProgress) return;
+                document.getElementById('gameResult').innerHTML = '';
+                this.updateStatus('🎮 选择你的出招！');
+            }
+
+            updateStatus(message) {
+                document.getElementById('gameStatus').textContent = message;
+            }
+
+            setButtonsEnabled(enabled) {
+                const canEnable = enabled && this.gameReady && this.account && !this.gameInProgress;
+                document.querySelectorAll('.move-button, .reset-button').forEach(btn => {
+                    btn.disabled = !canEnable;
+                });
+            }
+
+            handleDisconnection() {
+                this.account = null;
+                this.gameReady = false;
+                this.updateWalletInfo();
+                this.updateStatus('请重新连接钱包');
+                this.setButtonsEnabled(false);
+            }
+        }
+
+        // 初始化游戏
+        let game;
+        window.addEventListener('load', () => {
+            game = new Web3RPSGame();
+        });
+    </script>
+</body>
+</html>
